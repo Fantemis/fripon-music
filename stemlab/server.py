@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .auth import OAuthConfig, OwnerAuth, PUBLIC_AUTH, github_identity
 from .engine import FORMATS, MAX_UPLOAD, MODELS, ProcessingError, normalize, separate
 
 LOG = logging.getLogger(__name__)
@@ -54,11 +55,22 @@ def remote_settings(origin: str, login: str) -> tuple[str, str, str] | None:
     return canonical, host, login
 
 def create_app(root: Path | None = None, separator=separate, *,
-               tailscale_origin: str | None = None, tailscale_login: str | None = None) -> FastAPI:
+               tailscale_origin: str | None = None, tailscale_login: str | None = None,
+               github_client_id: str | None = None, github_client_secret: str | None = None,
+               github_lookup=github_identity, auth_clock=None) -> FastAPI:
     remote = remote_settings(
         tailscale_origin if tailscale_origin is not None else os.environ.get("STEMLAB_TAILSCALE_ORIGIN", ""),
         tailscale_login if tailscale_login is not None else os.environ.get("STEMLAB_TAILSCALE_LOGIN", ""),
     )
+    port = int(os.environ.get("STEMLAB_PORT", "8765"))
+    if not 1024 <= port <= 65535:
+        raise ValueError("Port local invalide.")
+    origin = remote[0] if remote else f"http://127.0.0.1:{port}"
+    auth = OwnerAuth(OAuthConfig(
+        origin,
+        github_client_id if github_client_id is not None else os.environ.get("STEMLAB_GITHUB_CLIENT_ID", ""),
+        github_client_secret if github_client_secret is not None else os.environ.get("STEMLAB_GITHUB_CLIENT_SECRET", ""),
+    ), identity=github_lookup, **({"clock": auth_clock} if auth_clock is not None else {}))
     root = Path(root or os.environ.get("STEMLAB_DATA", Path.cwd() / "data")).resolve()
     root.mkdir(parents=True, exist_ok=True)
     guard = threading.RLock()
@@ -121,33 +133,52 @@ def create_app(root: Path | None = None, separator=separate, *,
         yield
         pool.shutdown(wait=False, cancel_futures=True)
 
-    app = FastAPI(title="StemLab", lifespan=lifespan)
-    hosts = ["localhost", "127.0.0.1", "[::1]", "testserver"]
-    if remote:
-        hosts.append(remote[1])
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+    app = FastAPI(title="Fripon Music", lifespan=lifespan, docs_url=None,
+                  redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[urlsplit(origin).hostname])
 
     @app.middleware("http")
-    async def local_only(request: Request, call_next):
-        # In remote mode every resource, including GETs and WAVs, requires the
-        # exact owner's identity injected by Tailscale Serve. run.py binds only
-        # to loopback; clients must never access this backend directly.
-        if remote and request.headers.get("tailscale-user-login") != remote[2]:
-            return JSONResponse({"detail": "Accès réservé au compte Tailscale autorisé."}, status_code=403)
-        if request.method not in {"GET", "HEAD", "OPTIONS"}:
-            origin = request.headers.get("origin")
-            expected = remote[0] if remote else str(request.base_url).rstrip("/")
-            if (remote and origin != expected) or (not remote and origin and origin != expected):
-                return JSONResponse({"detail": "Origine non autorisée."}, status_code=403)
-        result = await call_next(request)
+    async def owner_only(request: Request, call_next):
+        # No client-controlled forwarded host/origin. The remote URL is fixed by
+        # Tailscale Serve config; raw local access cannot satisfy remote mode.
+        if remote and request.headers.getlist("tailscale-user-login") != [remote[2]]:
+            result = JSONResponse({"detail": "Accès réservé au compte Tailscale autorisé."}, status_code=403)
+        elif request.headers.getlist("host") != [auth.config.host]:
+            result = JSONResponse({"detail": "Hôte non autorisé."}, status_code=400)
+        elif request.method not in {"GET", "HEAD", "OPTIONS"} and request.headers.getlist("origin") != [origin]:
+            result = JSONResponse({"detail": "Origine non autorisée."}, status_code=403)
+        elif request.method == "GET" and request.url.path in PUBLIC_AUTH:
+            result = await call_next(request)
+        elif not auth.signed_in(request):
+            result = auth.unauthorized(request)
+        else:
+            result = await call_next(request)
         result.headers["X-Content-Type-Options"] = "nosniff"
         result.headers["Referrer-Policy"] = "no-referrer"
         result.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; "
             "style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; "
-            "media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'")
-        if request.url.path.startswith("/api"):
-            result.headers["Cache-Control"] = "no-store"
+            "media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; "
+            "base-uri 'none'; form-action 'self'")
+        result.headers["Cache-Control"] = "no-store"
+        if auth.config.secure:
+            result.headers["Strict-Transport-Security"] = "max-age=31536000"
         return result
+
+    @app.get("/auth/login", include_in_schema=False)
+    def login(request: Request):
+        return auth.login(request)
+
+    @app.get("/auth/github", include_in_schema=False)
+    def start_oauth(request: Request):
+        return auth.begin(request)
+
+    @app.get("/auth/callback", include_in_schema=False)
+    def finish_oauth(request: Request):
+        return auth.callback(request)
+
+    @app.post("/auth/logout", include_in_schema=False)
+    def logout(request: Request):
+        return auth.logout(request)
 
     @app.get("/")
     def index():
