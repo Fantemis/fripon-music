@@ -5,7 +5,8 @@ Studio de séparation audio local, inspiré des consoles multipistes. **Les fich
 - Upload MP3, WAV, FLAC, M4A, AAC, OGG/Opus ou AIFF (100 Mio, 10 minutes).
 - Demucs 4 : voix, batterie, basse, autres.
 - Demucs 6 (expérimental) : piano et guitare en plus. La qualité dépend du mix original ; les autres instruments restent groupés dans « Autres ».
-- Lecteur Web Audio synchronisé à l'échantillon, forme d'onde, curseur de position, solo/mute, volume et gain principal.
+- Lecteur Web Audio synchronisé à l'échantillon, forme d'onde interactive, solo/mute, volume et gain principal.
+- Presets complet / instrumental / voix seule ; boucle A–B native et vitesse de lecture 0,75–1,25× (la hauteur change également). Espace : lecture/pause ; flèches : ±5 s. L’export WAV conserve toute la durée à la vitesse originale.
 - WAV par piste et export du mix, historique local, suppression des projets.
 - Un lien YouTube/Spotify peut être conservé comme **référence uniquement**. Aucun téléchargement, streaming ou extraction depuis la plateforme : importez un fichier que vous êtes autorisé à traiter.
 - La démo GitHub Pages utilise uniquement des signaux de test synthétiques et ne lance pas Demucs. L'IA fonctionne localement.
