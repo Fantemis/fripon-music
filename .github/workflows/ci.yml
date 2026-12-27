@@ -37,11 +37,16 @@ jobs:
       - name: Tests navigateur (démo sans modèle)
         run: |
           python -m playwright install --with-deps chromium --only-shell
-          STEMLAB_DATA="$RUNNER_TEMP/fripon-test" python run.py &
+          STEMLAB_DATA="$RUNNER_TEMP/fripon-test" PYTHONPATH=.:tests python tests/e2e_server.py &
           serverpid=$!
-          trap 'kill "$serverpid" || true' EXIT
-          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          SKIP_UPLOAD=1 python tests/e2e.py
+          mkdir -p "$RUNNER_TEMP/fripon-demo/static"
+          cp stemlab/static/index.html "$RUNNER_TEMP/fripon-demo/index.html"
+          cp stemlab/static/{app.js,style.css,journey.js} "$RUNNER_TEMP/fripon-demo/static/"
+          python -m http.server 8766 --bind 127.0.0.1 --directory "$RUNNER_TEMP/fripon-demo" &
+          demopid=$!
+          trap 'kill "$serverpid" "$demopid" || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/auth/login >/dev/null && curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          SKIP_UPLOAD=1 TEST_DEMO_URL=http://127.0.0.1:8766 python tests/e2e.py
   package:
     needs: quality
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
