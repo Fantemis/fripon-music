@@ -55,7 +55,7 @@ py -3.12 -m venv .venv
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-FriponMusic.ps1
 ```
 
-Ouvrir **http://127.0.0.1:8765** puis « Se connecter avec GitHub ». Si CUDA n'est pas disponible, remplacer l'index `cu126` par `cpu` dans une nouvelle configuration d'environnement et omettre la variable CUDA (ou la définir à `cpu`).
+Ouvrir **http://127.0.0.1:8765** puis « Se connecter avec GitHub ». Si CUDA n'est pas disponible, remplacer l'index `cu126` par `cpu` dans une nouvelle configuration d'environnement et relancer le script avec `-Device cpu`.
 
 Linux/macOS (CPU) :
 
@@ -98,7 +98,7 @@ Les tests OAuth utilisent des identités simulées et des sessions réelles, ave
 
 ## Démo et CI
 
-[**Démo publique**](https://fantemis.github.io/fripon-music/) : GitHub Pages héberge uniquement le mixeur statique en version de démonstration ; le moteur Python ne s'exécute pas sur Pages. Lancez localement le logiciel pour séparer vos fichiers. La CI teste l'API et la syntaxe JS avant publication de la démo, sans télécharger les modèles ni audio.
+[**Démo publique**](https://fantemis.github.io/fripon-music/) : GitHub Pages héberge uniquement le mixeur statique en version de démonstration ; le moteur Python ne s'exécute pas sur Pages. Le propriétaire peut lancer localement le logiciel pour séparer ses fichiers, après connexion GitHub. La CI teste l'API et la syntaxe JS avant publication de la démo, sans télécharger les modèles ni audio.
 
 Documentation : [Demucs](https://github.com/facebookresearch/demucs) · [PyTorch](https://pytorch.org/get-started/previous-versions/) · [Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
 
