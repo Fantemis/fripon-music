@@ -6,7 +6,7 @@ access token, OAuth secret, or user profile is retained in project data.
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import hmac
 import json
@@ -39,7 +39,7 @@ class NoRedirect(HTTPRedirectHandler):
 class OAuthConfig:
     origin: str
     client_id: str
-    client_secret: str
+    client_secret: str = field(repr=False)
 
     @property
     def configured(self) -> bool:

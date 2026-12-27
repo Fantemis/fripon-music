@@ -28,6 +28,13 @@ MAX_UPLOAD = 100 * 1024 * 1024
 class ProcessingError(Exception):
     """An error safe to display in the local UI."""
 
+def audio_environment() -> dict[str, str]:
+    """The codec and ML subprocesses never need the OAuth app credentials."""
+    env = dict(os.environ)
+    env.pop("STEMLAB_GITHUB_CLIENT_ID", None)
+    env.pop("STEMLAB_GITHUB_CLIENT_SECRET", None)
+    return env
+
 def normalize(source: Path, target: Path) -> float:
     fmt = FORMATS.get(source.suffix.lower())
     if not fmt:
@@ -39,7 +46,7 @@ def normalize(source: Path, target: Path) -> float:
         info = subprocess.run(
             ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe",
              "-f", fmt, "-show_entries", "format=duration:stream=codec_type,duration",
-             "-of", "json", str(source)], capture_output=True, timeout=30, check=True,
+             "-of", "json", str(source)], capture_output=True, timeout=30, check=True, env=audio_environment(),
         )
         meta = json.loads(info.stdout)
         if not any(s.get("codec_type") == "audio" for s in meta.get("streams", [])):
@@ -53,7 +60,7 @@ def normalize(source: Path, target: Path) -> float:
             ["ffmpeg", "-nostdin", "-v", "error", "-y", "-protocol_whitelist", "file,pipe",
              "-f", fmt, "-i", str(source), "-map", "0:a:0", "-vn",
              "-t", str(MAX_SECONDS), "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le", str(target)],
-            capture_output=True, timeout=120, check=True,
+            capture_output=True, timeout=120, check=True, env=audio_environment(),
         )
         return seconds
     except ProcessingError:
@@ -72,7 +79,7 @@ def separate(source: Path, output: Path, model: str, progress: Callable[[int, st
     args = [sys.executable, "-m", "demucs", "-n", model, "-d", device,
             "--segment", "7", "--shifts", "1", "--clip-mode", "clamp",
             "--float32", "-o", str(target_dir), str(source)]
-    env = dict(os.environ, PYTHONUNBUFFERED="1", OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
+    env = dict(audio_environment(), PYTHONUNBUFFERED="1", OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
     # Demucs 4.0.1 serializes its official model classes. Only the built-in,
     # pinned model names above are used; files supplied by users are decoded as audio.
     env["TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"] = "1"
