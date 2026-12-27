@@ -11,6 +11,7 @@ import wave
 from fastapi.testclient import TestClient
 from stemlab.engine import MODELS
 from stemlab.server import create_app
+from auth_fixture import LOCAL_ORIGIN, MOCK_CLIENT, owner_lookup, sign_in
 
 def fixture():
     bio=io.BytesIO()
@@ -27,8 +28,9 @@ def fake_engine(source, output, model, progress):
 class ApiTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
-        self.client=TestClient(create_app(Path(self.temp.name),fake_engine))
+        self.client=TestClient(create_app(Path(self.temp.name),fake_engine, github_lookup=owner_lookup, **MOCK_CLIENT), base_url=LOCAL_ORIGIN, headers={"Origin":LOCAL_ORIGIN})
         self.client.__enter__()
+        self.assertEqual(sign_in(self.client)[1].status_code,303)
     def tearDown(self):
         self.client.__exit__(None,None,None)
         self.temp.cleanup()
@@ -54,6 +56,10 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(track.content[:4],b"RIFF")
         self.assertEqual(self.client.get(f"/api/projects/{jid}/stems/piano").status_code,404)
         self.assertEqual(len(self.client.get("/api/projects").json()),1)
+        self.assertEqual(self.client.post("/auth/logout", follow_redirects=False).status_code,303)
+        self.assertEqual(self.client.get(f"/api/projects/{jid}/stems/drums?download=true").status_code,401)
+        self.assertEqual(self.client.get(f"/api/projects/{jid}").status_code,401)
+        self.assertEqual(sign_in(self.client)[1].status_code,303)
         self.assertEqual(self.client.delete(f"/api/projects/{jid}").status_code,204)
         self.assertEqual(self.client.get(f"/api/projects/{jid}").status_code,404)
     def test_six_stem(self):

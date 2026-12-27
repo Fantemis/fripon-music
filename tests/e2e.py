@@ -1,4 +1,4 @@
-"""E2E: browser integration, requires server on port 8765 and Playwright installed.
+"""E2E: browser integration, requires tests/e2e_server.py on port 8765 and Playwright installed. Do not run against production.
 Use a disposable STEMLAB_DATA directory when running this test.
 """
 import io
@@ -6,6 +6,7 @@ import os
 import math
 import struct
 import wave
+from urllib.parse import parse_qs, urlencode, urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 def fixture():
@@ -22,6 +23,24 @@ def run():
         page=browser.new_page(viewport={"width":1280,"height":900},accept_downloads=True)
         errors=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
+        # Test fixture serves the exact real middleware with fake GitHub identity.
+        page.goto(base+"/")
+        expect(page.get_by_role("link",name="Se connecter avec GitHub")).to_be_visible()
+        assert page.request.get(base+"/api/projects").status == 401
+        auth=page.request.get(base+"/auth/github",max_redirects=0)
+        assert auth.status == 303
+        params=parse_qs(urlsplit(auth.headers["location"]).query)
+        page.goto(base+"/auth/callback?"+urlencode({"state":params["state"][0],"code":"test-code"}))
+        expect(page.get_by_role("button",name="Déconnexion",exact=True)).to_be_visible()
+        # The test-only server has a synthetic engine; verify same-origin upload
+        # and deletion through the authenticated UI without a real model.
+        page.locator("#file").set_input_files({"name":"auth-tone.wav","mimeType":"audio/wav","buffer":fixture()})
+        page.get_by_label("Je possède le fichier").check()
+        page.get_by_role("button",name="Séparer les pistes").click()
+        expect(page.locator(".track")).to_have_count(4,timeout=20000)
+        page.once("dialog",lambda dialog:dialog.accept())
+        page.get_by_role("button",name="Supprimer auth-tone").click()
+        expect(page.get_by_text("Aucun projet pour l’instant.")).to_be_visible()
         page.goto(base+"/?demo=1")
         expect(page.get_by_text("Signaux de test · console",exact=True)).to_be_visible()
         expect(page.locator(".track")).to_have_count(4)
@@ -158,6 +177,24 @@ def run():
             page.on("dialog",lambda dialog:dialog.accept())
             page.get_by_role("button",name="Supprimer test-tone").click()
             expect(page.get_by_text("Aucun projet pour l’instant.")).to_be_visible()
+        # Sign-out is a real POST, and the session is revoked on the server.
+        page.goto(base+"/")
+        page.get_by_role("button",name="Déconnexion",exact=True).click()
+        expect(page.get_by_role("link",name="Se connecter avec GitHub")).to_be_visible()
+        assert page.request.get(base+"/api/projects").status==401
+        demo_url=os.environ.get("TEST_DEMO_URL")
+        if demo_url:
+            # The packaged public demo has no Python server, no authorized session,
+            # no uploads, no logout form and no request to a real data API.
+            calls=[]
+            page.on("request",lambda req:calls.append(req.url) if "/api/" in req.url else None)
+            page.goto(demo_url+"/?demo=1")
+            expect(page.locator(".track")).to_have_count(4)
+            expect(page.locator("#uploadForm")).not_to_be_visible()
+            expect(page.locator("#logoutForm")).not_to_be_visible()
+            page.get_by_role("button",name="Voix seule",exact=True).click()
+            expect(page.locator(".track.dim")).to_have_count(3)
+            assert not calls,calls
         assert not errors,errors
         browser.close()
         print("E2E PASS: mixer, solo, mute, lecture, export WAV, responsive, import/separation/export/suppression (si actif)")

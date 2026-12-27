@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 from stemlab.server import create_app, remote_settings
+from auth_fixture import MOCK_CLIENT, owner_lookup, sign_in
 
 ORIGIN = "https://example-pc.example-tailnet.ts.net:8443"
 OWNER = "owner@example.test"
@@ -11,8 +12,9 @@ OWNER = "owner@example.test"
 class RemoteTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.client = TestClient(create_app(Path(self.temp.name), tailscale_origin=ORIGIN, tailscale_login=OWNER), base_url=ORIGIN)
+        self.client = TestClient(create_app(Path(self.temp.name), tailscale_origin=ORIGIN, tailscale_login=OWNER, github_lookup=owner_lookup, **MOCK_CLIENT), base_url=ORIGIN)
         self.client.__enter__()
+        self.assertEqual(sign_in(self.client, {"Tailscale-User-Login":OWNER})[1].status_code,303)
     def tearDown(self):
         self.client.__exit__(None, None, None)
         self.temp.cleanup()
