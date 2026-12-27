@@ -11,7 +11,7 @@
   <header class="top"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div><strong>fripon<span>music</span></strong><small>STUDIO DE SÉPARATION</small></div></div><div class="top-actions"><span class="badge" id="modeBadge">● LOCAL · PRIVÉ</span><form id="logoutForm" method="post" action="/auth/logout" class="hidden"><button class="secondary" type="submit">Déconnexion</button></form></div></header>
   <main>
     <section class="hero"><div><p class="eyebrow">01 / TON STUDIO</p><h1>Écoute chaque<br><em>instrument.</em></h1><p>Décompose un morceau en pistes indépendantes. Isole, ajuste et exporte ce que tu veux entendre.</p></div><div class="art" aria-hidden="true"><div class="record"><div></div><span>FM</span></div><div class="artlabel">SOURCE / SEPARATION<br><b>DEMUCS 4</b></div></div></section>
-    <div id="demoBanner" class="notice hidden"><strong>MODE DÉMO</strong><span>Explore le mixeur avec 4 signaux synthétiques. La séparation IA est disponible sur ton propre ordinateur.</span><a href="https://github.com/Fantemis/fripon-music">Guide d’installation →</a></div>
+    <div id="demoBanner" class="notice hidden"><strong>MODE DÉMO</strong><span>Explore le mixeur avec 4 signaux synthétiques. Le moteur de séparation IA est privé, réservé au propriétaire.</span><a href="https://github.com/Fantemis/fripon-music">Documentation technique →</a></div>
     <nav class="studio-nav" aria-label="Espaces du studio">
       <div class="studio-tabs"><button id="openStudio" type="button" aria-controls="studioLayout" aria-pressed="true"><span aria-hidden="true">≋</span> Console</button><button id="openJourney" type="button" aria-controls="journeyPanel" aria-pressed="false"><span aria-hidden="true">✦</span> Progression</button></div>
       <span class="nav-score"><b id="navXp">0 XP</b><span id="navRank">Niv. 1 · Grain sonore</span></span>
@@ -20,7 +20,7 @@
       <aside class="side">
         <section class="panel">
           <div class="section-title"><span class="tag">01</span><h2>Nouveau projet</h2></div>
-          <div id="demoIntro" class="demo-intro hidden"><p class="eyebrow">À TOI DE JOUER</p><h3>Découvre la console.</h3><ol><li>Écoute les quatre pistes ensemble.</li><li>Isole une piste, ou choisis un preset.</li><li>Répète un passage et exporte ton mix.</li></ol><p>Pour séparer tes propres fichiers, installe la version locale avec Demucs.</p><a class="primary" href="https://github.com/Fantemis/fripon-music">Version complète <span>→</span></a></div><form id="uploadForm">
+          <div id="demoIntro" class="demo-intro hidden"><p class="eyebrow">À TOI DE JOUER</p><h3>Découvre la console.</h3><ol><li>Écoute les quatre pistes ensemble.</li><li>Isole une piste, ou choisis un preset.</li><li>Répète un passage et exporte ton mix.</li></ol><p>L’import et la séparation réels sont accessibles uniquement au propriétaire authentifié via GitHub.</p><a class="primary" href="https://github.com/Fantemis/fripon-music">Documentation du projet <span>→</span></a></div><form id="uploadForm">
             <label id="drop" class="drop" for="file"><b class="uploadIcon">↑</b><strong id="fileName">Dépose ton audio</strong><small>ou clique pour choisir · 100 Mio max.</small><small>MP3 · WAV · FLAC · M4A · AAC</small></label>
             <input id="file" name="file" type="file" accept=".wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.aiff,.aif" required class="sr-only">
             <label for="reference" class="fieldlabel">Lien de référence <span>facultatif</span></label>
