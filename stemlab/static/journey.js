@@ -45,11 +45,11 @@
   }
   const none=()=>({xp:0,badges:[],quests:[]});
   class Ledger{
-    constructor(storage=null,mode='local',clock=()=>new Date()){this.storage=storage;this.available=Boolean(storage);this.clock=clock;this.mode=mode==='demo'?'demo':'local';this.state=this.load()}
+    constructor(storage=null,mode='local',clock=()=>new Date()){this.storage=storage;this.available=Boolean(storage);this.memory={};this.clock=clock;this.mode=mode==='demo'?'demo':'local';this.state=this.load()}
     today(){return dayKey(this.clock())}
-    load(){try{return sanitize(JSON.parse(this.storage?.getItem(PREFIX+this.mode)||'null'),this.today())}catch{this.available=false;return empty()}}
+    load(){if(this.memory[this.mode])return this.memory[this.mode];try{return sanitize(JSON.parse(this.storage?.getItem(PREFIX+this.mode)||'null'),this.today())}catch{this.available=false;return empty()}}
     setMode(mode){mode=mode==='demo'?'demo':'local';if(this.mode===mode)return;this.save();this.mode=mode;this.state=this.load()}
-    save(){try{if(!this.storage)return false;this.storage.setItem(PREFIX+this.mode,JSON.stringify(this.state));this.available=true;return true}catch{this.available=false;return false}}
+    save(){this.memory[this.mode]=this.state;try{if(!this.storage)return false;this.storage.setItem(PREFIX+this.mode,JSON.stringify(this.state));this.available=true;return true}catch{this.available=false;return false}}
     reset(){this.state=empty();this.save()}
     prune(k){const oldest=shift(k,1-HISTORY);for(const d of Object.keys(this.state.days))if(d<oldest||d>k||!parseDay(d))delete this.state.days[d]}
     record(ms,flags={}){
