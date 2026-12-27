@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101416"><title>Fripon Music — Studio de séparation</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="static/style.css">
+  <script defer src="static/app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div><strong>fripon<span>music</span></strong><small>STUDIO DE SÉPARATION</small></div></div><span class="badge" id="modeBadge">● LOCAL · PRIVÉ</span></header>
+  <main>
+    <section class="hero"><div><p class="eyebrow">01 / TON STUDIO</p><h1>Écoute chaque<br><em>instrument.</em></h1><p>Décompose un morceau en pistes indépendantes. Isole, ajuste et exporte ce que tu veux entendre.</p></div><div class="art" aria-hidden="true"><div class="record"><div></div><span>FM</span></div><div class="artlabel">SOURCE / SEPARATION<br><b>DEMUCS 4</b></div></div></section>
+    <div id="demoBanner" class="notice hidden"><strong>Démo portfolio.</strong> Le mixeur est fonctionnel avec des signaux de test. L'IA tourne sur ton ordinateur : <a href="https://github.com/Fantemis/fripon-music">installe le projet depuis GitHub.</a></div>
+    <div class="layout">
+      <aside class="side">
+        <section class="panel">
+          <div class="section-title"><span class="tag">01</span><h2>Nouveau projet</h2></div>
+          <form id="uploadForm">
+            <label id="drop" class="drop" for="file"><b class="uploadIcon">↑</b><strong id="fileName">Dépose ton audio</strong><small>ou clique pour choisir · 100 Mio max.</small><small>MP3 · WAV · FLAC · M4A · AAC</small></label>
+            <input id="file" name="file" type="file" accept=".wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.aiff,.aif" required class="sr-only">
+            <label for="reference" class="fieldlabel">Lien de référence <span>facultatif</span></label>
+            <input id="reference" name="reference" type="url" placeholder="https://youtube.com/… ou Spotify" maxlength="2048">
+            <small class="help">Le lien identifie le morceau ; aucun téléchargement depuis YouTube ou Spotify.</small>
+            <fieldset><legend>Mode de séparation</legend><label class="choice"><input type="radio" name="model" value="htdemucs" checked><span><b>4 pistes</b><small>Voix · batterie · basse · autres</small></span></label><label class="choice"><input type="radio" name="model" value="htdemucs_6s"><span><b>6 pistes <span class="mini">EXPÉRIMENTAL</span></b><small>+ Piano · guitare indépendants</small></span></label></fieldset>
+            <label class="check"><input type="checkbox" name="authorized" required><span>Je possède le fichier ou l'autorisation de le traiter.</span></label>
+            <button type="submit" class="primary" id="submit">Séparer les pistes <span>↗</span></button>
+            <p class="help" id="formError" role="alert"></p>
+          </form>
+          <button type="button" class="secondary" id="demoButton">Essayer le mixeur · signaux de test</button>
+        </section>
+        <section class="panel library"><div class="section-title"><span class="tag">02</span><h2>Mes projets</h2></div><div id="projects"><p class="help">Aucun projet pour l'instant.</p></div></section>
+      </aside>
+      <section class="panel studio" aria-label="Console de mixage">
+        <div class="studio-head"><div class="section-title"><span class="tag">03</span><h2>Mixeur multipiste</h2></div><span class="badge teal" id="trackBadge">STUDIO</span></div>
+        <div id="blank" class="blank"><div class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>Ta musique, autrement.</h3><p>Importe un fichier audio ou essaie la console avec des signaux de test. Les pistes apparaîtront ici.</p></div>
+        <div id="progressBox" class="progressBox hidden" role="status"><p class="eyebrow">TRAITEMENT</p><h3 id="progressTitle"></h3><progress id="progress" max="100" value="0"></progress><p id="progressMessage"></p></div>
+        <div id="mixer" class="hidden">
+          <div class="song"><div><p class="eyebrow">SESSION EN COURS</p><h3 id="songTitle">Session</h3><a id="sourceLink" target="_blank" rel="noopener noreferrer" class="hidden">Ouvrir la référence ↗</a></div><button id="resetMix" class="secondary">Réinitialiser</button></div>
+          <div class="transport"><button class="play" id="play" aria-label="Lire">▶</button><button id="stop" class="transportBtn" aria-label="Revenir au début">■</button><div class="timebar"><div><span id="current">0:00</span><span id="duration">0:00</span></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position de lecture"></div></div>
+          <div class="headings"><span>PISTE</span><span>FORME D'ONDE</span><span>GAIN</span><span>SOLO / MUTE</span></div>
+          <div id="tracks"></div>
+          <div class="master"><div><b>Gain principal</b><input id="masterGain" type="range" min="0" max="1" step=".01" value=".8" aria-label="Gain principal"><span id="masterPct">80%</span></div><button id="export" class="primary">Exporter le mix WAV ↓</button></div>
+          <p class="help" id="mixInfo" role="status">Solo : écoute une ou plusieurs pistes. Mute : coupe une piste.</p>
+        </div>
+      </section>
+    </div>
+    <footer><span>FRIPON MUSIC · V1</span><span>Traitement local · Aucune clé API · Exports WAV</span></footer>
+  </main>
+</body></html>
