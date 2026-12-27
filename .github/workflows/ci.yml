@@ -32,6 +32,8 @@ jobs:
           python -m compileall -q stemlab
           python -m unittest discover -s tests -v
           node --check stemlab/static/app.js
+          node --check stemlab/static/journey.js
+          node --test tests/journey.test.js
       - name: Tests navigateur (démo sans modèle)
         run: |
           python -m playwright install --with-deps chromium --only-shell
@@ -54,7 +56,7 @@ jobs:
         run: |
           mkdir -p dist/static
           cp stemlab/static/index.html dist/index.html
-          cp stemlab/static/{app.js,style.css} dist/static/
+          cp stemlab/static/{app.js,style.css,journey.js} dist/static/
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
