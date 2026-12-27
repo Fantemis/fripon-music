@@ -188,7 +188,7 @@ def run():
             # no uploads, no logout form and no request to a real data API.
             calls=[]
             page.on("request",lambda req:calls.append(req.url) if "/api/" in req.url else None)
-            page.goto(demo_url+"/?demo=1")
+            page.goto(demo_url+"/")
             expect(page.locator(".track")).to_have_count(4)
             expect(page.locator("#uploadForm")).not_to_be_visible()
             expect(page.locator("#logoutForm")).not_to_be_visible()
