@@ -8,6 +8,7 @@ Studio de séparation audio local, inspiré des consoles multipistes. **Les fich
 - Lecteur Web Audio synchronisé à l'échantillon, forme d'onde interactive, solo/mute, volume et gain principal.
 - Presets complet / instrumental / voix seule ; boucle A–B native et vitesse de lecture 0,75–1,25× (la hauteur change également). Espace : lecture/pause ; flèches : ±5 s. L’export WAV conserve toute la durée à la vitesse originale.
 - WAV par piste et export du mix, historique local, suppression des projets.
+- Parcours Fripon : six missions quotidiennes, XP, six rangs, neuf trophées, défi hebdomadaire de trois journées actives et séries bienveillantes. Les récompenses viennent du temps réel de lecture avec une piste active et un onglet visible, pas des clics. L’écoute est comptabilisée jusqu’à 20 minutes/jour ; les XP de temps sont plafonnés à 10 minutes/jour. Les parcours réel et démo restent séparés dans le stockage local du navigateur ; ils ne sont pas synchronisés et ne mesurent pas le niveau musical.
 - Un lien YouTube/Spotify peut être conservé comme **référence uniquement**. Aucun téléchargement, streaming ou extraction depuis la plateforme : importez un fichier que vous êtes autorisé à traiter.
 - La démo GitHub Pages utilise uniquement des signaux de test synthétiques et ne lance pas Demucs. L'IA fonctionne localement.
 
@@ -60,6 +61,7 @@ Le premier traitement télécharge les poids officiels Demucs (pas les morceaux)
 pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 node --check stemlab/static/app.js
+node --test tests/journey.test.js
 ```
 
 Les tests API utilisent un moteur simulé et de vrais fichiers WAV de test pour contrôler le traitement et les endpoints. Une validation IA séparée avec des tonalités de test (aucune musique externe) a produit 4 et 6 WAV sur CPU. Les résultats d'une séparation réelle de musique varient.
