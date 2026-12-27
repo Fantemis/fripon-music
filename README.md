@@ -68,3 +68,35 @@ Les tests API utilisent un moteur simulé et de vrais fichiers WAV de test pour 
 GitHub Pages héberge le mixeur en version de démonstration ; le moteur Python ne s'exécute pas sur Pages. Lancez localement le logiciel pour séparer vos fichiers. La CI teste l'API et la syntaxe JS avant publication de la démo, sans télécharger les modèles ni audio.
 
 Documentation : [Demucs](https://github.com/facebookresearch/demucs) · [PyTorch](https://pytorch.org/get-started/previous-versions/) · [Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
+
+## Accès privé depuis un iPhone (Tailscale Serve + RTX)
+
+La démo GitHub Pages reste publique ; l'application complète s'exécute sur votre PC Windows. Aucun port de la box à ouvrir. Le serveur ne doit jamais être déployé via Tailscale Funnel.
+
+1. Installez [Tailscale sur Windows et iOS](https://tailscale.com/download) et connectez les deux appareils au **même compte personnel**, avec MagicDNS/HTTPS activés. Si le réseau Tailscale comprend d'autres personnes, le backend refuse les utilisateurs autres que le compte détecté sur le PC.
+2. Depuis le dossier du projet, en PowerShell, au premier démarrage (Python 3.12 et FFmpeg requis) :
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-FriponMusic.ps1 -Install -Remote
+   ```
+
+   Cette option d'exécution ne modifie pas la politique globale. Les lancements suivants :
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-FriponMusic.ps1 -Remote
+   ```
+
+3. Dans un deuxième PowerShell administrateur, vérifiez que le port HTTPS 8443 n'est pas déjà utilisé par une autre configuration Serve/Funnel. Si libre :
+
+   ```powershell
+   tailscale serve status
+   tailscale serve --https=8443 http://127.0.0.1:8765
+   ```
+
+   Si Tailscale demande d'activer HTTPS, suivez le lien officiel indiqué par son CLI. Un certificat HTTPS peut rendre le nom DNS de la machine visible dans les journaux publics de certificats. N'utilisez pas Funnel, ne partagez pas les identifiants.
+
+4. Avec Tailscale actif sur l'iPhone, ouvrez dans Safari **l'URL exacte affichée par le script et Tailscale Serve** (par exemple `https://example-pc.example-tailnet.ts.net:8443`, non réelle). L'app complète permet alors l'import et la séparation. Ajoutez-la à l'écran d'accueil si souhaité. Le PC, les deux processus et la connexion Tailscale doivent rester actifs. Arrêtez les deux terminaux avec Ctrl+C quand vous n'en avez plus besoin.
+
+**Sécurité** : le serveur Python reste sur `127.0.0.1`, avec un port dédié. En mode distant, il refuse toutes les ressources (y compris les fichiers audio) sans identité `Tailscale-User-Login` correspondant exactement au compte configuré, et exige l'origine HTTPS exacte pour toute écriture. Les identités sont ajoutées par Tailscale Serve qui retire celles fournies par le client. N'exposez jamais ce backend à Internet ni au réseau local brut ; ne lancez pas Uvicorn sur 0.0.0.0. Le mode distant n'autorise pas les appareils tagués ni l'accès local brut sans l'identité Serve. Les deux variables d'environnement sont détectées par le lanceur ; elles ne sont pas publiées dans Git.
+
+[Documentation officielle Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve).
