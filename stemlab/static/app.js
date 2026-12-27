@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const meta = {vocals:['Voix','#c0f66c'],drums:['Batterie','#ffc27e'],bass:['Basse','#83a9ff'],piano:['Piano','#e2a2ff'],guitar:['Guitare','#ff8d97'],other:['Autres','#5cddd0']};
-const isDemoSite = location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo');
+const isDemoSite = document.body.dataset.publicDemo==='true' || location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo');
 const api = '/api/projects';
 let ctx, masterNode, tracks = [], currentJob = null, offset = 0, startTime = 0, duration = 0, playing = false, frame, poll, token=0, exporting=false, playRequest=0, wantPlaying=false, rate=1, loopEnabled=false, loopA=0, loopB=0;
 const fmt = s => `${Math.floor(Math.max(0,s)/60)}:${String(Math.floor(Math.max(0,s)%60)).padStart(2,'0')}`;
