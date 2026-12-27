@@ -88,3 +88,58 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
   .session-open .hero{display:none}
   .session-open main{padding-top:12px}
 }
+
+/* FRIPON JOURNEY */
+.studio-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 15px}
+.studio-tabs{display:flex;gap:5px;border:1px solid var(--border);padding:4px;background:#111b1b;border-radius:12px}
+.studio-tabs button{border:0;border-radius:8px;background:transparent;color:var(--muted);padding:10px 15px;min-height:44px;font-weight:700;font-size:13px;white-space:nowrap}
+.studio-tabs button span{margin-right:5px;color:var(--green)}
+.studio-tabs button[aria-pressed=true]{color:var(--text);background:#263a2a;box-shadow:inset 0 0 0 1px #526f40}
+.nav-score{display:flex;flex-direction:column;text-align:right;line-height:1.3}
+.nav-score b{font-size:15px;color:var(--green);font-variant-numeric:tabular-nums}.nav-score span{font-size:11px;color:var(--muted)}
+.journey{padding:26px;overflow:hidden}
+.journey-header{display:flex;justify-content:space-between;gap:14px;align-items:start;margin-bottom:24px}
+.journey-header h2{font-size:clamp(34px,5vw,56px);letter-spacing:-.06em;line-height:1.05;margin:0 0 8px}
+.journey-header h2 span{color:var(--green)}.journey-header p:not(.eyebrow){color:var(--muted);margin:0}
+.journey-rank{position:relative;display:grid;grid-template-columns:145px minmax(0,1.3fr) minmax(0,.8fr);gap:22px;align-items:center;padding:24px;border:1px solid #49683c;border-radius:18px;background:radial-gradient(ellipse at 0% 50%,#354e2e 0%,transparent 50%),#14201c;overflow:hidden}
+.rank-art{position:relative;display:grid;place-items:center;min-height:140px}
+.rank-disc{width:128px;height:128px;border-radius:50%;border:1px solid #6a9250;background:repeating-radial-gradient(circle,#172220 0,#172220 4px,#34453d 5px,#172220 6px);display:grid;place-items:center;box-shadow:0 0 50px #c0f66c22}
+.rank-disc span{display:grid;place-items:center;border-radius:50%;width:68px;height:68px;background:var(--green);color:#182516;font-size:36px;font-weight:900;box-shadow:0 0 0 5px #36513a}
+.rank-level{position:absolute;bottom:0;background:#111b1b;border:1px solid #5e824e;border-radius:9px;color:var(--green);font:800 12px ui-monospace,monospace;padding:5px 13px}
+.rank-body h3{margin:0 0 11px;font-size:clamp(23px,3vw,34px);line-height:1.1;letter-spacing:-.04em}
+.rank-value{display:flex;justify-content:space-between;align-items:baseline;gap:9px;margin:0 0 7px;flex-wrap:wrap}
+.rank-value strong{color:var(--green);font-size:19px;white-space:nowrap}.rank-value span{color:var(--muted);font-size:11px}
+.journey progress{width:100%;height:8px;display:block;border:0;border-radius:99px;background:#33443b;overflow:hidden;accent-color:var(--green)}
+.journey progress::-webkit-progress-bar{background:#33443b;border-radius:99px}.journey progress::-webkit-progress-value{background:linear-gradient(90deg,#7ec34f,var(--green));border-radius:99px}.journey progress::-moz-progress-bar{background:var(--green);border-radius:99px}
+.rank-stats{display:grid;grid-template-columns:1fr;gap:8px}
+.rank-stats>div{background:#121c19c2;border:1px solid #3c5040;border-radius:12px;padding:12px 14px;display:grid;gap:3px}
+.rank-stats span{font-size:9px;letter-spacing:1.1px;color:var(--muted);font-weight:750}.rank-stats strong{font-size:25px;line-height:1.12;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.rank-stats small{color:var(--muted);font-size:10px}
+.journey-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:24px}
+.journey-section-title{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}.journey-section-title .eyebrow{letter-spacing:1.1px;margin-bottom:3px}.journey-section-title h3{font-size:22px;line-height:1.2;letter-spacing:-.035em;margin:0}
+.quest-count{font:800 11px ui-monospace,monospace;white-space:nowrap;border:1px solid #476440;background:#223629;color:var(--green);padding:7px 8px;border-radius:8px}
+.quest-list{display:grid;gap:8px;margin-top:13px}
+.quest-row{display:grid;grid-template-columns:42px minmax(0,1fr) 58px;gap:12px;align-items:center;background:#131d1e;border:1px solid var(--border);border-radius:11px;padding:11px 12px}
+.quest-icon{width:40px;height:40px;border-radius:10px;background:#263631;color:var(--teal);display:grid;place-items:center;font-size:21px;font-weight:800}
+.quest-row.done{border-color:#5b8544;background:#1f3025}.quest-row.done .quest-icon{background:var(--green);color:#182516}
+.quest-row h4{font-size:14px;margin:0 0 2px}.quest-row p{font-size:11px;color:var(--muted);margin:0 0 7px}.quest-row progress{height:5px}
+.quest-reward{text-align:right;font-size:11px;color:var(--green);font-weight:bold;font-variant-numeric:tabular-nums}.quest-reward small{display:block;color:var(--muted);font-weight:400;margin-top:4px;white-space:nowrap}
+.journey-side{display:grid;gap:14px;align-content:start}
+.week-card,.practice-card{padding:17px;border-radius:15px;border:1px solid var(--border);background:#131d1e}
+.week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:19px 0 15px}
+.week-day{display:grid;gap:5px;place-items:center;min-width:0;color:var(--muted);font-size:11px}
+.week-day i{display:grid;place-items:center;font-style:normal;width:30px;height:30px;max-width:100%;background:#213031;border:1px solid #354747;border-radius:50%;font-weight:800}
+.week-day.active i{background:var(--green);color:#14261a;border-color:transparent}.week-day.today i{outline:2px solid var(--teal);outline-offset:3px}
+.week-card>strong{display:block;margin-top:9px;color:var(--green);font-size:13px}
+.practice-card>strong{display:block;font-size:25px;letter-spacing:-.04em}.practice-card .primary{width:100%;margin-top:15px;font-size:13px}
+.badge-section{margin-top:25px}.trophy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px}
+.trophy{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center;padding:13px 10px;border:1px solid var(--border);border-radius:13px;background:#111b1b}
+.trophy-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px dashed #647877;background:#1e2b2b;color:var(--muted);font-size:23px}
+.trophy.unlocked{border-color:#5b8544;background:#223629}.trophy.unlocked .trophy-icon{background:var(--green);border-color:#c0f66c;color:#182516;box-shadow:0 0 20px #c0f66c2d}
+.trophy h4{font-size:12px;margin:0;line-height:1.3;overflow-wrap:anywhere}.trophy p{font-size:10px;margin:4px 0;color:var(--muted);line-height:1.4}.trophy small{font-size:10px;color:var(--teal);font-weight:700}
+.journey-foot{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}.journey-foot .secondary{white-space:nowrap;min-height:44px}
+.journey-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;width:max-content;max-width:calc(100vw - 28px);background:#223629;border:1px solid var(--green);box-shadow:0 12px 50px #000b;border-radius:13px;color:var(--text);padding:13px 17px;font-size:13px;font-weight:700;animation:journey-pop .2s ease-out;text-align:center}
+@keyframes journey-pop{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:900px){.journey-rank{grid-template-columns:125px minmax(0,1fr);gap:16px}.rank-stats{grid-column:span 2;grid-template-columns:1fr 1fr}.journey-grid{grid-template-columns:1fr 1fr}.trophy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.studio-nav{gap:7px;padding:4px 0 12px}.studio-tabs button{padding:7px 8px;font-size:12px}.studio-tabs button span{margin-right:2px}.nav-score span{font-size:10px;max-width:115px}.nav-score b{font-size:13px}.journey{padding:15px}.journey-header{display:grid;gap:7px;margin-bottom:16px}.journey-header>.badge{justify-self:start}.journey-header p:not(.eyebrow){font-size:13px}.journey-rank{grid-template-columns:76px minmax(0,1fr);padding:14px;gap:10px}.rank-art{min-height:91px}.rank-disc{width:73px;height:73px}.rank-disc span{width:39px;height:39px;font-size:24px}.rank-level{font-size:10px;padding:4px 8px}.rank-body h3{font-size:23px;margin-bottom:7px}.rank-body>.eyebrow{font-size:9px;letter-spacing:1px}.rank-value{gap:3px}.rank-value strong{font-size:16px}.rank-stats{gap:8px}.rank-stats>div{padding:10px}.rank-stats span{font-size:8px;letter-spacing:.6px}.rank-stats strong{font-size:22px}.journey-grid{grid-template-columns:minmax(0,1fr);margin-top:19px;gap:16px}.journey-section-title h3{font-size:19px}.quest-row{grid-template-columns:36px minmax(0,1fr) 50px;gap:9px;padding:10px 8px}.quest-icon{width:34px;height:34px}.quest-row h4{font-size:13px}.quest-row p{font-size:10px}.week-days{gap:3px}.week-day i{width:28px;height:28px}.trophy-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.trophy{grid-template-columns:32px minmax(0,1fr);gap:7px;padding:8px 6px}.trophy-icon{width:31px;height:31px;font-size:18px}.trophy h4{font-size:11px}.trophy p{font-size:9px}.journey-foot{flex-direction:column;align-items:stretch;gap:10px}.journey-foot .secondary{width:100%}}
+@media(max-width:365px){.studio-tabs button{padding:8px 6px;font-size:11px}.nav-score span{max-width:91px}.quest-row{grid-template-columns:30px minmax(0,1fr) 44px;gap:6px}.quest-icon{width:28px;height:28px;font-size:16px}.quest-reward{font-size:10px}.rank-value span{font-size:10px}.trophy-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.journey-toast{animation:none}}

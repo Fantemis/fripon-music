@@ -4,6 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101416"><title>Fripon Music — Studio de séparation</title>
   <link rel="icon" href="data:,"><link rel="stylesheet" href="static/style.css">
+  <script defer src="static/journey.js"></script>
   <script defer src="static/app.js"></script>
 </head>
 <body>
@@ -11,7 +12,11 @@
   <main>
     <section class="hero"><div><p class="eyebrow">01 / TON STUDIO</p><h1>Écoute chaque<br><em>instrument.</em></h1><p>Décompose un morceau en pistes indépendantes. Isole, ajuste et exporte ce que tu veux entendre.</p></div><div class="art" aria-hidden="true"><div class="record"><div></div><span>FM</span></div><div class="artlabel">SOURCE / SEPARATION<br><b>DEMUCS 4</b></div></div></section>
     <div id="demoBanner" class="notice hidden"><strong>MODE DÉMO</strong><span>Explore le mixeur avec 4 signaux synthétiques. La séparation IA est disponible sur ton propre ordinateur.</span><a href="https://github.com/Fantemis/fripon-music">Guide d’installation →</a></div>
-    <div class="layout">
+    <nav class="studio-nav" aria-label="Espaces du studio">
+      <div class="studio-tabs"><button id="openStudio" type="button" aria-controls="studioLayout" aria-pressed="true"><span aria-hidden="true">≋</span> Console</button><button id="openJourney" type="button" aria-controls="journeyPanel" aria-pressed="false"><span aria-hidden="true">✦</span> Progression</button></div>
+      <span class="nav-score"><b id="navXp">0 XP</b><span id="navRank">Niv. 1 · Grain sonore</span></span>
+    </nav>
+    <div class="layout" id="studioLayout">
       <aside class="side">
         <section class="panel">
           <div class="section-title"><span class="tag">01</span><h2>Nouveau projet</h2></div>
@@ -46,6 +51,24 @@
         </div>
       </section>
     </div>
+    <section class="panel journey hidden" id="journeyPanel" aria-labelledby="journeyTitle">
+      <div class="journey-header"><div><p class="eyebrow">TON PARCOURS SONORE</p><h2 id="journeyTitle" tabindex="-1">L'atelier Fripon<span>.</span></h2><p>Une écoute à la fois, explore les outils du studio et bâtis ta routine.</p></div><span class="badge" id="journeyProfile">PROFIL LOCAL</span></div>
+      <section class="journey-rank" aria-label="Rang et expérience">
+        <div class="rank-art" aria-hidden="true"><div class="rank-disc"><span id="rankIcon">·</span></div><span class="rank-level" id="rankLevel">01</span></div>
+        <div class="rank-body"><p class="eyebrow">RANG ACTUEL</p><h3 id="rankName">Grain sonore</h3><div class="rank-value"><strong id="journeyXp">0 XP</strong><span id="rankNext">Prochain niveau : 100 XP</span></div><progress id="rankProgress" max="100" value="0" aria-label="Progression vers le prochain rang"></progress><p id="rankHint" class="help">Gagne de l’expérience en écoutant, pas en cliquant.</p></div>
+        <div class="rank-stats"><div><span>ÉCOUTE TOTALE</span><strong id="totalPractice">0 s</strong></div><div><span>JOURS ACTIFS DE SUITE</span><strong id="streakValue">0</strong><small id="bestStreak">Record : 0 j</small></div></div>
+      </section>
+      <div class="journey-grid">
+        <section class="quest-section"><div class="journey-section-title"><div><p class="eyebrow">01 / MISSIONS DU JOUR</p><h3>Les défis du studio</h3></div><span class="quest-count" id="questCount">0/6</span></div><p class="help">Les missions se renouvellent chaque jour. Une écoute active peut compter pour plusieurs missions.</p><div id="questList" class="quest-list"></div></section>
+        <div class="journey-side">
+          <section class="week-card"><div class="journey-section-title"><div><p class="eyebrow">02 / TON RYTHME</p><h3>La semaine sonore</h3></div><span class="quest-count">+30 XP</span></div><div id="weekDays" class="week-days"></div><progress id="weekProgress" max="3" value="0" aria-label="Objectif de trois jours actifs cette semaine"></progress><strong id="weekText">0 / 3 jours actifs</strong><p id="comebackText" class="help">Une minute d’écoute active valide ta journée. Reviens quand tu en as envie.</p></section>
+          <section class="practice-card"><p class="eyebrow">03 / ÉCOUTE ACTIVE</p><strong id="todayPractice">0 s aujourd’hui</strong><p class="help">Seul le temps de lecture avec une piste non coupée et un gain positif dans l’onglet visible compte. Les récompenses d'écoute sont plafonnées.</p><button id="practiceNow" type="button" class="primary">Retour à la console <span>→</span></button></section>
+        </div>
+      </div>
+      <section class="badge-section"><div class="journey-section-title"><div><p class="eyebrow">04 / COLLECTION</p><h3>Les trophées Fripon</h3></div><span class="quest-count" id="badgeCount">0/9</span></div><div id="badgeList" class="trophy-grid"></div></section>
+      <div class="journey-foot"><p id="journeyPrivacy" class="help">Le parcours reste dans ce navigateur. Les rangs récompensent l’utilisation du studio et ne mesurent pas ton niveau musical.</p><button id="resetJourney" type="button" class="secondary">Réinitialiser le parcours</button></div>
+    </section>
+    <div id="journeyToast" class="journey-toast hidden" role="status" aria-live="polite"></div>
     <footer><span>FRIPON MUSIC · STUDIO</span><span>Traitement local · Aucune clé API · Exports WAV</span></footer>
   </main>
 </body></html>
