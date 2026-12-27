@@ -40,7 +40,7 @@ jobs:
           STEMLAB_DATA="$RUNNER_TEMP/fripon-test" PYTHONPATH=.:tests python tests/e2e_server.py &
           serverpid=$!
           mkdir -p "$RUNNER_TEMP/fripon-demo/static"
-          cp stemlab/static/index.html "$RUNNER_TEMP/fripon-demo/index.html"
+          sed 's/<body>/<body data-public-demo="true">/' stemlab/static/index.html > "$RUNNER_TEMP/fripon-demo/index.html"
           cp stemlab/static/{app.js,style.css,journey.js} "$RUNNER_TEMP/fripon-demo/static/"
           python -m http.server 8766 --bind 127.0.0.1 --directory "$RUNNER_TEMP/fripon-demo" &
           demopid=$!
@@ -60,7 +60,7 @@ jobs:
       - name: Package demo
         run: |
           mkdir -p dist/static
-          cp stemlab/static/index.html dist/index.html
+          sed 's/<body>/<body data-public-demo="true">/' stemlab/static/index.html > dist/index.html
           cp stemlab/static/{app.js,style.css,journey.js} dist/static/
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
