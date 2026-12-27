@@ -1,0 +1,12 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+playwright-report/
+test-results/
+node_modules/
+dist/
+*.wav
+*.mp3
+.env
