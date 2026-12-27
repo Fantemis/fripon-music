@@ -45,7 +45,7 @@ if ($Remote) {
     if (-not (Test-Path $Tailscale)) { throw 'Installe Tailscale sur le PC, connecte ton compte et relance.' }
     $json = & $Tailscale status --json
     Check-Exit 'Lecture du statut Tailscale'
-    $status = $json | ConvertFrom-Json
+    $status = ($json -join "`n") | ConvertFrom-Json
     if ($status.BackendState -ne 'Running' -or -not $status.Self.DNSName) {
         throw 'Tailscale doit etre connecte avec MagicDNS actif.'
     }
@@ -63,5 +63,25 @@ if ($Remote) {
 } else {
     Write-Host 'URL locale : http://127.0.0.1:8765' -ForegroundColor Green
 }
-& $Python run.py
-Check-Exit 'Serveur Fripon Music'
+$Origin = if ($Remote) { $env:STEMLAB_TAILSCALE_ORIGIN } else { 'http://127.0.0.1:8765' }
+Write-Host "OAuth callback a enregistrer : $Origin/auth/callback" -ForegroundColor Cyan
+# The OAuth app is private to the owner's deployment. Never commit or write its secret.
+$PromptId = -not $env:STEMLAB_GITHUB_CLIENT_ID
+$PromptSecret = -not $env:STEMLAB_GITHUB_CLIENT_SECRET
+try {
+    if ($PromptId) { $env:STEMLAB_GITHUB_CLIENT_ID = Read-Host 'GitHub OAuth Client ID' }
+    if ($PromptSecret) {
+        $Secret = Read-Host 'GitHub OAuth Client Secret' -AsSecureString
+        $Pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Secret)
+        try { $env:STEMLAB_GITHUB_CLIENT_SECRET = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($Pointer) }
+        finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($Pointer); $Secret.Dispose() }
+    }
+    if (-not $env:STEMLAB_GITHUB_CLIENT_ID -or -not $env:STEMLAB_GITHUB_CLIENT_SECRET) {
+        throw 'Identifiants OAuth requis. Consulte README.md pour creer l application OAuth privee.'
+    }
+    & $Python run.py
+    Check-Exit 'Serveur Fripon Music'
+} finally {
+    if ($PromptId) { Remove-Item Env:STEMLAB_GITHUB_CLIENT_ID -ErrorAction SilentlyContinue }
+    if ($PromptSecret) { Remove-Item Env:STEMLAB_GITHUB_CLIENT_SECRET -ErrorAction SilentlyContinue }
+}
