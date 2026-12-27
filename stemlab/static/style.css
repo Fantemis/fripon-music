@@ -79,3 +79,12 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 }
 @media(max-width:365px){.track{grid-template-columns:minmax(0,1fr) 124px;gap:5px 8px}.action{width:38px}.practice-controls{gap:5px}.practice-controls .loop-toggle{padding:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+/* Draw transport symbols instead of relying on platform emoji fonts. */
+.play,.transportBtn{font-size:0;display:grid;place-items:center}
+.play::before{content:"";width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:13px solid currentColor;transform:translateX(1px)}
+.play[aria-label="Pause"]::before{border:0;width:13px;height:16px;background:linear-gradient(to right,currentColor 0 38%,transparent 38% 62%,currentColor 62% 100%);transform:none}
+.transportBtn::before{content:"";width:10px;height:10px;background:currentColor;border-radius:1px}
+@media(max-width:760px){
+  .session-open .hero{display:none}
+  .session-open main{padding-top:12px}
+}
