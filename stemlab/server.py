@@ -37,7 +37,28 @@ def reference_link(value: str) -> str:
         raise ValueError("Utilise un lien HTTPS YouTube ou Spotify valide.")
     return value
 
-def create_app(root: Path | None = None, separator=separate) -> FastAPI:
+def remote_settings(origin: str, login: str) -> tuple[str, str, str] | None:
+    """Enable an explicit, owner-only Tailscale Serve route, or fail closed."""
+    origin, login = origin.strip(), login.strip()
+    if not origin and not login:
+        return None
+    if not origin or not login or any(c.isspace() for c in login):
+        raise ValueError("STEMLAB_TAILSCALE_ORIGIN et STEMLAB_TAILSCALE_LOGIN sont requis ensemble.")
+    u = urlsplit(origin)
+    host = u.hostname or ""
+    if (u.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+[.][a-z0-9-]+[.]ts[.]net", host)
+            or u.port not in (None, 8443, 443) or u.username or u.password
+            or u.path or u.query or u.fragment):
+        raise ValueError("Utilisez l’URL HTTPS exacte de Tailscale Serve, sans chemin.")
+    canonical = f"https://{host}" + (f":{u.port}" if u.port not in (None, 443) else "")
+    return canonical, host, login
+
+def create_app(root: Path | None = None, separator=separate, *,
+               tailscale_origin: str | None = None, tailscale_login: str | None = None) -> FastAPI:
+    remote = remote_settings(
+        tailscale_origin if tailscale_origin is not None else os.environ.get("STEMLAB_TAILSCALE_ORIGIN", ""),
+        tailscale_login if tailscale_login is not None else os.environ.get("STEMLAB_TAILSCALE_LOGIN", ""),
+    )
     root = Path(root or os.environ.get("STEMLAB_DATA", Path.cwd() / "data")).resolve()
     root.mkdir(parents=True, exist_ok=True)
     guard = threading.RLock()
@@ -101,13 +122,22 @@ def create_app(root: Path | None = None, separator=separate) -> FastAPI:
         pool.shutdown(wait=False, cancel_futures=True)
 
     app = FastAPI(title="StemLab", lifespan=lifespan)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"])
+    hosts = ["localhost", "127.0.0.1", "[::1]", "testserver"]
+    if remote:
+        hosts.append(remote[1])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
+        # In remote mode every resource, including GETs and WAVs, requires the
+        # exact owner's identity injected by Tailscale Serve. run.py binds only
+        # to loopback; clients must never access this backend directly.
+        if remote and request.headers.get("tailscale-user-login") != remote[2]:
+            return JSONResponse({"detail": "Accès réservé au compte Tailscale autorisé."}, status_code=403)
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
-            if origin and origin != str(request.base_url).rstrip("/"):
+            expected = remote[0] if remote else str(request.base_url).rstrip("/")
+            if (remote and origin != expected) or (not remote and origin and origin != expected):
                 return JSONResponse({"detail": "Origine non autorisée."}, status_code=403)
         result = await call_next(request)
         result.headers["X-Content-Type-Options"] = "nosniff"
