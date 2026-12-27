@@ -1,0 +1,75 @@
+name: CI et publication de la démo
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements-test.txt playwright==1.62.0
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Tests API
+        run: |
+          python -m compileall -q stemlab
+          python -m unittest discover -s tests -v
+          node --check stemlab/static/app.js
+      - name: Tests navigateur (démo sans modèle)
+        run: |
+          python -m playwright install --with-deps chromium --only-shell
+          STEMLAB_DATA="$RUNNER_TEMP/fripon-test" python run.py &
+          serverpid=$!
+          trap 'kill "$serverpid" || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          SKIP_UPLOAD=1 python tests/e2e.py
+  package:
+    needs: quality
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+      - name: Package demo
+        run: |
+          mkdir -p dist/static
+          cp stemlab/static/index.html dist/index.html
+          cp stemlab/static/{app.js,style.css} dist/static/
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: dist
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy demo
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
