@@ -39,5 +39,5 @@ test('corrupt and hostile stored values fail closed with bounded schema',()=>{
 });
 test('storage-denied keeps in-memory progress and exposes unavailable state',()=>{
   const deny={getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}};
-  const ledger=new Ledger(deny,'demo',clock);feed(ledger,30);assert.equal(ledger.save(),false);assert.equal(ledger.available,false);assert.equal(ledger.summary().xp,10);
+  const ledger=new Ledger(deny,'demo',clock);feed(ledger,30);assert.equal(ledger.save(),false);assert.equal(ledger.available,false);assert.equal(ledger.summary().xp,10);ledger.setMode('local');assert.equal(ledger.summary().xp,0);ledger.setMode('demo');assert.equal(ledger.summary().xp,10);
 });
