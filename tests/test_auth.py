@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import io
+import os
 from unittest.mock import patch, MagicMock
 from pathlib import Path
 import tempfile
@@ -10,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from fastapi.testclient import TestClient
 from stemlab.auth import OWNER_GITHUB_ID, SESSION_SECONDS, FLOW_SECONDS, github_identity, OAuthConfig
 from stemlab.server import create_app
+from stemlab.engine import audio_environment
 from auth_fixture import LOCAL_ORIGIN, MOCK_CLIENT, owner_lookup, sign_in
 
 REMOTE = "https://example-pc.example-tailnet.ts.net:8443"
@@ -117,6 +119,16 @@ class AuthTests(unittest.TestCase):
             self.assertEqual(parse_qs(exchange.data.decode())["redirect_uri"],[config.callback])
             self.assertEqual(user.full_url,"https://api.github.com/user")
             self.assertEqual(user.get_header("Authorization"),"Bearer synthetic-token")
+
+    def test_oauth_credentials_not_passed_to_audio_subprocesses(self):
+        with patch.dict(os.environ, {"STEMLAB_GITHUB_CLIENT_ID":"test-client",
+                                     "STEMLAB_GITHUB_CLIENT_SECRET":"test-secret",
+                                     "STEMLAB_DEVICE":"cuda"}):
+            env=audio_environment()
+            self.assertNotIn("STEMLAB_GITHUB_CLIENT_ID",env)
+            self.assertNotIn("STEMLAB_GITHUB_CLIENT_SECRET",env)
+            self.assertEqual(env["STEMLAB_DEVICE"],"cuda")
+        self.assertNotIn("test-secret",repr(OAuthConfig(LOCAL_ORIGIN,"test-client","test-secret")))
 
     def test_unconfigured_fails_closed(self):
         app=create_app(Path(self.temp.name),github_client_id="",github_client_secret="",github_lookup=self.lookup)
