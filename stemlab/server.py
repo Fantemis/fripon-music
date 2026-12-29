@@ -26,6 +26,18 @@ ID_PATTERN = re.compile(r"[0-9a-f]{32}")
 LINK_HOSTS = {"www.youtube.com", "youtube.com", "youtu.be", "m.youtube.com",
               "music.youtube.com", "open.spotify.com"}
 
+def cleanup_audio(folder: Path, *, discard_stems: bool) -> None:
+    """Only remove known working files; keep metadata and the diagnostic log."""
+    names = {"source.wav", *("input" + suffix for suffix in FORMATS)}
+    if discard_stems:
+        names.update(name + ".wav" for stems in MODELS.values() for name in stems)
+    for name in sorted(names):
+        (folder / name).unlink(missing_ok=True)
+    inference = folder / "inference"
+    if inference.is_dir():
+        shutil.rmtree(inference)
+
+
 def reference_link(value: str) -> str:
     value = value.strip()
     if not value:
@@ -96,9 +108,12 @@ def create_app(root: Path | None = None, separator=separate, *,
             job.update(fields)
             save(job)
 
+    def project_folders():
+        return (p for p in root.iterdir() if ID_PATTERN.fullmatch(p.name)
+                and p.is_dir() and not p.is_symlink() and (p / "job.json").is_file())
+
     def projects() -> list[dict]:
-        return sorted([get(p.name) for p in root.iterdir()
-                       if p.is_dir() and ID_PATTERN.fullmatch(p.name) and (p / "job.json").is_file()],
+        return sorted((get(p.name) for p in project_folders()),
                       key=lambda x: x["created_at"], reverse=True)
 
     def worker(job_id: str):
@@ -119,17 +134,29 @@ def create_app(root: Path | None = None, separator=separate, *,
         finally:
             # Keep only useful output and diagnostics, not duplicate original upload.
             with guard:
-                job = get(job_id)
-                for name in ("input" + job["suffix"], "source.wav"):
-                    (folder / name).unlink(missing_ok=True)
-                shutil.rmtree(folder / "inference", ignore_errors=True)
+                try:
+                    cleanup_audio(folder, discard_stems=terminal["status"] != "ready")
+                except OSError:
+                    LOG.exception("Cannot clean working files for project %s", job_id)
                 update(job_id, **terminal)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        for job in projects():
-            if job["status"] in {"queued", "processing"}:
+        for folder in project_folders():
+            job = get(folder.name)
+            if job.get("id") != folder.name:
+                LOG.warning("Skipping inconsistent project metadata in %s", folder.name)
+                continue
+            interrupted = job["status"] in {"queued", "processing"}
+            if interrupted:
                 update(job["id"], status="error", message="Calcul interrompu par le redémarrage. Réimporte le fichier.")
+            # A stopped worker may not have reached its finally block. Also
+            # recover failed projects from versions that kept partial stems.
+            if interrupted or job["status"] == "error":
+                try:
+                    cleanup_audio(folder, discard_stems=True)
+                except OSError:
+                    LOG.exception("Cannot clean interrupted project %s", job["id"])
         yield
         pool.shutdown(wait=False, cancel_futures=True)
 
@@ -205,9 +232,10 @@ def create_app(root: Path | None = None, separator=separate, *,
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         with guard:
-            if sum(p["status"] in {"queued", "processing"} for p in projects()) >= 2:
+            existing = projects()
+            if sum(p["status"] in {"queued", "processing"} for p in existing) >= 2:
                 raise HTTPException(429, "Deux projets sont déjà en cours. Attends leur résultat.")
-            if len(projects()) >= 20:
+            if len(existing) >= 20:
                 raise HTTPException(409, "Supprime un projet avant de dépasser 20 projets locaux.")
             job_id = uuid4().hex
             folder = root / job_id
@@ -246,6 +274,8 @@ def create_app(root: Path | None = None, separator=separate, *,
         if job["status"] != "ready" or name not in job["stems"]:
             raise HTTPException(404, "Piste introuvable.")
         path = root / job_id / (name + ".wav")
+        if not path.is_file():
+            raise HTTPException(404, "Fichier de piste introuvable.")
         return FileResponse(path, media_type="audio/wav",
                             filename=(name + ".wav") if download else None)
 
