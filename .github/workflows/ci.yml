@@ -48,6 +48,7 @@ jobs:
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/auth/login >/dev/null && curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
           SKIP_UPLOAD=1 TEST_DEMO_URL=http://127.0.0.1:8766 python tests/e2e.py
           python tests/e2e_orbital.py
+          python tests/e2e_mobile_mixer.py
   package:
     needs: quality
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
