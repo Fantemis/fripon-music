@@ -143,15 +143,19 @@ function resetPractice(){
 }
 function stopSources(){for(const t of tracks){if(t.source){try{t.source.stop()}catch{}t.source.disconnect();t.source=null}}}
 function pause(){orbital.end('listen');sampleJourney(true);lastAudioSample=null;saveJourney();wantPlaying=false;++playRequest;offset=position();playing=false;stopSources();cancelAnimationFrame(frame);$('play').textContent='▶';$('play').setAttribute('aria-label','Lire');updateClock()}
-function updateClock(){cancelAnimationFrame(frame);sampleJourney();const p=position();$('current').textContent=fmt(p);$('seek').value=duration?String(Math.round(p/duration*1000)):'0';for(const t of tracks)draw(t,p);if(playing){if(p>=duration){pause();offset=0;updateClock()}else frame=requestAnimationFrame(updateClock)}}
+function updateClock(){cancelAnimationFrame(frame);sampleJourney();const p=position();$('current').textContent=fmt(p);$('seek').value=duration?String(Math.round(p/duration*1000)):'0';const timeValue=fmt(p)+' sur '+fmt(duration);if($('seek').getAttribute('aria-valuetext')!==timeValue)$('seek').setAttribute('aria-valuetext',timeValue);for(const t of tracks)draw(t,p);if(playing){if(p>=duration){pause();offset=0;updateClock()}else frame=requestAnimationFrame(updateClock)}}
 function applyMix(){
-  const solo=tracks.some(t=>t.solo);let count=0;
+  const solo=tracks.some(t=>t.solo),masterAudible=+$('masterGain').value>0;let count=0;
   for(const t of tracks){
-    const audible=!t.muted&&(!solo||t.solo);if(audible&&t.volume>0)count++;
+    const audible=!t.muted&&(!solo||t.solo),heard=audible&&t.volume>0&&masterAudible;if(heard)count++;
     t.gain.gain.setTargetAtTime(audible?t.volume:0,ctx.currentTime,.012);
     t.row.classList.toggle('dim',!audible);
+    t.row.classList.toggle('is-heard',heard);
+    const state=t.muted?'Coupée':!audible?'Hors solo':t.volume===0?'Volume nul':!masterAudible?'Gain principal nul':'Audible';
+    t.state.textContent=state;
+    t.row.classList.toggle('is-silent',!heard);
     t.muteBtn.setAttribute('aria-pressed',String(t.muted));t.soloBtn.setAttribute('aria-pressed',String(t.solo));
-    t.gainLabel.textContent=Math.round(t.volume*100)+'%';
+    t.gainLabel.textContent=Math.round(t.volume*100)+'%';t.range.setAttribute('aria-valuetext',t.gainLabel.textContent);
   }
   $('audibleCount').textContent=count+' / '+tracks.length+' audibles';
   for(const btn of document.querySelectorAll('[data-preset]')){
@@ -182,15 +186,15 @@ async function play(){
     lastAudioSample=startTime;playing=true;wantPlaying=false;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');updateClock();
   }catch(e){if(mine===playRequest){pause();report(e.message)}}finally{op.end()}
 }
-function dispose(){pause();for(const t of tracks)t.gain.disconnect();tracks=[];offset=0;duration=0;resetPractice();$('tracks').replaceChildren()}
+function dispose(){seekPointer=null;seekResume=false;pause();for(const t of tracks)t.gain.disconnect();tracks=[];offset=0;duration=0;resetPractice();$('tracks').replaceChildren()}
 function peakArray(buffer){const n=128,result=[];const a=buffer.getChannelData(0);const step=Math.max(1,Math.floor(a.length/n));for(let i=0;i<n;i++){let p=0;const end=Math.min(a.length,(i+1)*step);for(let j=i*step;j<end;j+=Math.max(1,Math.floor(step/160)))p=Math.max(p,Math.abs(a[j]));result.push(p)}const max=Math.max(.01,...result);return result.map(x=>Math.max(.05,x/max))}
 function draw(t,p){const cv=t.canvas, w=cv.width,h=cv.height,c=cv.getContext('2d');c.clearRect(0,0,w,h);const spacing=w/t.peaks.length;for(let i=0;i<t.peaks.length;i++){c.fillStyle=t.color;c.globalAlpha=(i/t.peaks.length <=p/duration)?1:.35;const size=t.peaks[i]*(h-6);c.fillRect(i*spacing,(h-size)/2,Math.max(1,spacing-1),size)}c.globalAlpha=1}
 function action(label,title){const b=element('button','action',label);b.type='button';b.title=title;b.setAttribute('aria-label',title);return b}
 function addTrack(name,buffer,download){const [label,color]=meta[name];const ac=audioContext();const row=element('div','track');row.style.setProperty('--track-color',color);
- const nameDiv=element('div','trackname');nameDiv.append(element('i','dot'),element('span','',label));const canvas=element('canvas','wave');canvas.width=400;canvas.height=44;canvas.setAttribute('aria-label',`Forme d'onde : ${label}`);canvas.setAttribute('role','img');canvas.title='Cliquer sur la forme d’onde pour se déplacer';canvas.addEventListener('click',e=>{const rect=canvas.getBoundingClientRect();restartAt((e.clientX-rect.left)/rect.width*duration)});
+ const nameDiv=element('div','trackname'),state=element('small','track-state');nameDiv.append(element('i','dot'),element('span','track-label',label),state);const canvas=element('canvas','wave');canvas.width=400;canvas.height=44;canvas.setAttribute('aria-label',`Forme d'onde : ${label}`);canvas.setAttribute('role','img');canvas.title='Cliquer sur la forme d’onde pour se déplacer';canvas.addEventListener('click',e=>{const rect=canvas.getBoundingClientRect();restartAt((e.clientX-rect.left)/rect.width*duration)});
  const vol=element('div','track-volume');const range=element('input');Object.assign(range,{type:'range',min:'0',max:'1',step:'.01',value:'1'});range.setAttribute('aria-label',`Volume ${label}`);const gainLabel=element('span','gainLabel','100%');vol.append(range,gainLabel);
- const actions=element('div','actions');const soloBtn=action('S',`Solo ${label}`),muteBtn=action('M',`Mute ${label}`),dl=action('↓',`Télécharger ${label}`);soloBtn.setAttribute('aria-pressed','false');muteBtn.setAttribute('aria-pressed','false');actions.append(soloBtn,muteBtn,dl);row.append(nameDiv,canvas,vol,actions);$('tracks').append(row);
- const gain=ac.createGain();gain.connect(masterNode);const t={name,buffer,volume:1,solo:false,muted:false,gain,source:null,row,gainLabel,soloBtn,muteBtn,color,canvas,peaks:peakArray(buffer),range};tracks.push(t);range.oninput=()=>{t.volume=+range.value;applyMix()};soloBtn.onclick=()=>{t.solo=!t.solo;applyMix()};muteBtn.onclick=()=>{t.muted=!t.muted;applyMix()};dl.onclick=()=>download?window.location.assign(download):saveWav(buffer,name+'-test.wav');draw(t,0)}
+ const actions=element('div','actions');const soloBtn=action('Solo',`Solo ${label}`),muteBtn=action('Mute',`Mute ${label}`),dl=action('WAV ↓',`Télécharger ${label} · WAV`);soloBtn.setAttribute('aria-pressed','false');muteBtn.setAttribute('aria-pressed','false');actions.append(soloBtn,muteBtn,dl);row.append(nameDiv,canvas,vol,actions);$('tracks').append(row);
+ const gain=ac.createGain();gain.connect(masterNode);const t={name,buffer,volume:1,solo:false,muted:false,gain,source:null,row,state,gainLabel,soloBtn,muteBtn,color,canvas,peaks:peakArray(buffer),range};tracks.push(t);range.oninput=()=>{t.volume=+range.value;applyMix()};soloBtn.onclick=()=>{t.solo=!t.solo;applyMix()};muteBtn.onclick=()=>{t.muted=!t.muted;applyMix()};dl.onclick=()=>download?window.location.assign(download):saveWav(buffer,name+'-test.wav');draw(t,0)}
 function wavBlob(buffer){const channels=Math.min(buffer.numberOfChannels,2), bytes=buffer.length*channels*2, arr=new ArrayBuffer(44+bytes),v=new DataView(arr);const str=(i,s)=>{for(let j=0;j<s.length;j++)v.setUint8(i+j,s.charCodeAt(j))};str(0,'RIFF');v.setUint32(4,36+bytes,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,buffer.sampleRate,true);v.setUint32(28,buffer.sampleRate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,bytes,true);const data=Array.from({length:channels},(_,c)=>buffer.getChannelData(c));let p=44;for(let i=0;i<buffer.length;i++)for(let c=0;c<channels;c++){const x=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(p,x<0?x*32768:x*32767,true);p+=2}return new Blob([arr],{type:'audio/wav'})}
 function saveWav(buffer,name){const url=URL.createObjectURL(wavBlob(buffer));const a=element('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 async function exportMix(){if(!tracks.length||exporting)return;exporting=true;const exportOp=orbital.begin('export',$('mixInfo'),'Rendu du mix WAV','Mélange des pistes audibles à leur niveau actuel.');const exportToken=token,exportAudible=+$('masterGain').value>0&&tracks.some(t=>!t.muted&&(!tracks.some(x=>x.solo)||t.solo)&&t.volume>0);$('export').disabled=true;report('Préparation du mix WAV…');try{const solo=tracks.some(t=>t.solo),sr=ctx.sampleRate,offline=new OfflineAudioContext(2,Math.ceil(duration*sr),sr);const master=offline.createGain();master.gain.value=+$('masterGain').value;master.connect(offline.destination);for(const t of tracks){if(t.muted||(solo&&!t.solo))continue;const s=offline.createBufferSource();s.buffer=t.buffer;const g=offline.createGain();g.gain.value=t.volume;s.connect(g).connect(master);s.start()}const mixed=await offline.startRendering();exportOp.update('Encodage du fichier stéréo…');await yieldUI();let peak=0;for(let c=0;c<mixed.numberOfChannels;c++){const data=mixed.getChannelData(c);for(let n=0;n<data.length;n++)peak=Math.max(peak,Math.abs(data[n]))}if(peak>1){for(let c=0;c<mixed.numberOfChannels;c++){const data=mixed.getChannelData(c);for(let n=0;n<data.length;n++)data[n]/=peak}}saveWav(mixed,'fripon-music-mix.wav');if(exportToken===token&&exportAudible&&peak>0){const prev=journey.summary().rank.name,reward=journey.export();journeyDirty=true;journeyCelebrate(reward,prev);saveJourney();renderJourney()}report('Mix WAV exporté · durée entière, vitesse originale.')}catch(e){report(`Export impossible : ${e.message}`)}finally{exportOp.end();exporting=false;$('export').disabled=false}}
@@ -255,7 +259,28 @@ const op=orbital.begin('demo',$('demoButton'),'Préparation de la démo','Créat
 try{const ac=audioContext();duration=8;for(const [index,name] of ['vocals','drums','bass','other'].entries()){await yieldUI();if(mine!==token)return;op.update('Signal '+(index+1)+'/4 · '+meta[name][0]);const buffer=ac.createBuffer(1,Math.round(duration*ac.sampleRate),ac.sampleRate),a=buffer.getChannelData(0);for(let i=0;i<a.length;i++){const t=i/ac.sampleRate,f=[480,95,110,760][index],phase=t%(index===1?.7:1.6+index*.17),env=Math.min(1,phase*18)*Math.max(0,1-phase/(index===1?.20:.95));a[i]=.14*Math.sin(2*Math.PI*f*t)*env}addTrack(name,buffer,null)}readyTitle('Signaux de test · console','');report('Signaux synthétiques · espace : lecture/pause · ←/→ : ±5 s. Export WAV à vitesse originale, sur toute la durée.')}finally{op.end()} }
 $('play').onclick=()=>(playing||wantPlaying)?pause():play();
 $('stop').onclick=()=>{pause();offset=0;updateClock()};
-$('seek').oninput=()=>restartAt(duration*(+$('seek').value)/1000);
+// The native range manages pointer hit testing and keyboard input. During a drag,
+// pause once, update the clock without creating audio sources, then resume once.
+let seekPointer=null,seekResume=false;
+$('seekBack').onclick=()=>restartAt(position()-5);
+$('seekForward').onclick=()=>restartAt(position()+5);
+$('seek').addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||seekPointer!==null)return;
+  seekPointer=e.pointerId;seekResume=playing||wantPlaying;pause();
+});
+$('seek').oninput=()=>{
+  const target=duration*(+$('seek').value)/1000;
+  if(seekPointer!==null){offset=Math.min(duration,Math.max(0,target));updateClock()}
+  else restartAt(target);
+};
+function finishSeek(e){
+  if(e.pointerId!==seekPointer)return;
+  seekPointer=null;const resume=seekResume;seekResume=false;
+  if(resume&&tracks.length&&!journeyVisible())play();
+}
+window.addEventListener('pointerup',finishSeek);
+window.addEventListener('pointercancel',finishSeek);
+window.addEventListener('blur',()=>{seekPointer=null;seekResume=false});
 $('speed').onchange=()=>{
   const was=playing||wantPlaying;pause();rate=+$('speed').value;if(was)play();
 };
@@ -278,7 +303,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();restartAt(position()+(e.key==='ArrowLeft'?-5:5))}
 });
 
-$('masterGain').oninput=()=>{if(ctx)masterNode.gain.setTargetAtTime(+$('masterGain').value,ctx.currentTime,.015);$('masterPct').textContent=Math.round(+$('masterGain').value*100)+'%'};
+$('masterGain').oninput=()=>{if(ctx)masterNode.gain.setTargetAtTime(+$('masterGain').value,ctx.currentTime,.015);$('masterPct').textContent=Math.round(+$('masterGain').value*100)+'%';$('masterGain').setAttribute('aria-valuetext',$('masterPct').textContent);if(tracks.length)applyMix()};
 $('resetMix').onclick=()=>{for(const t of tracks){t.volume=1;t.range.value='1';t.solo=false;t.muted=false}applyMix();$('masterGain').value='.8';$('masterGain').dispatchEvent(new Event('input'))};
 $('export').onclick=exportMix;$('demoButton').onclick=()=>demo().catch(e=>{$('formError').textContent=e.message});
 const file=$('file'),drop=$('drop');file.onchange=()=>{$('fileName').textContent=file.files[0]?.name||'Dépose ton audio'};
